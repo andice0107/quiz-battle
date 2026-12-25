@@ -1,5 +1,15 @@
-# 九九乘法戰鬥-特教適用
+# 勇者解題大冒險
 
-九九乘法教學遊戲，單一 HTML 檔，圖片與聲音都已內嵌。
+答對就出招的解題戰鬥遊戲。預設題目是九九乘法，也可以匯入 Excel 題本換成任何科目。
 
 遊戲網址：https://andice0107.github.io/quiz-battle/
+
+- `index.html`：遊戲本體（九九乘法、戰鬥動畫）；圖片與聲音在 `assets/`
+- `book.js`：題本模式（選擇、是非、數字題）。沒有選題本時，遊戲就是原本的九九乘法
+- `library.js`：換題本頁（匯入 Excel、核對注音、分享）
+- `speak.js`：題目唸讀；`zhuyin.js`：替匯入的題目標台灣課本讀音
+- `books/`：Excel 範本與示範題本；`docs/prompt.md`：給 AI 的出題提示詞
+
+更新程式後，要把 `index.html` 裡的 `?v=` 版本號加一，學生的裝置才會拿到新版。
+
+注音排版零件 `vendor/zhuyin-renderer.*` 來自方方老師公開分享的 [render-zhuyin-web](https://github.com/chunsheng612/render-zhuyin-web)。讀音依教育部辭典。

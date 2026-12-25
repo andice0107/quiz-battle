@@ -1,0 +1,9 @@
+/* 直式注音黑板＋注音開關（本技能自寫，搭配 zhuyin-renderer.css） */
+.zb-board { display: flex; flex-direction: row-reverse; align-items: flex-start; overflow-x: auto; overflow-y: hidden; }
+.zb-col { display: flex; flex-direction: column; flex-shrink: 0; }
+.zb-cell { display: flex; align-items: center; }
+.zb-punc { display: flex; align-items: flex-start; justify-content: flex-start; line-height: 1; font-weight: 700; }
+.bb-hanzi-slot { font-weight: 700; }
+.bb-zhuyin-track { font-weight: 400; }
+/* 注音開關：關掉時注音隱形但保留位置，國字不會跳動 */
+.zy-off .bb-zhuyin-track { visibility: hidden; }
