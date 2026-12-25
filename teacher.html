@@ -22,12 +22,15 @@ select{font:inherit;width:100%;min-height:60px;border-radius:16px;padding:6px 12
 details{background:#12305f;border-radius:16px;padding:10px 14px}summary{min-height:34px;cursor:pointer}
 details li{margin:0 0 8px}details ol{list-style:decimal;padding-left:1.8em;margin-top:8px}details b{color:#9dffcf}
 h2{font-size:1em;margin:4px 0 -2px;color:#ffe080}
+.kid.off{opacity:.55}.tag{border-radius:10px;padding:2px .6em;background:#dbe6fb;font-size:.85em}.tag.ok{background:#00684f;color:#fff}.tag.bad{background:#b13450;color:#fff}
+#setBox .row,.row.sec{grid-template-columns:repeat(auto-fit,minmax(4.6em,1fr))}.kid{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.kid .q,.kid .tip,.kid .row{width:100%}.kid .row{grid-template-columns:repeat(3,1fr);margin-top:4px}
+#setBox h2{margin:12px 0 6px}
 </style>
 <header><span id=dot></span><b id=title>連線中</b><span id=net></span></header>
 <main id=now><div class=wait>連線中，請等一下…</div></main>
 <section id=pad style="display:contents"></section>
 <details id=all hidden><summary>全部題目和答案</summary><ol id=list></ol></details>
-<script src="link.js?v=2"></script>
+<script src="link.js?v=3"></script>
 <script>
 const $=k=>document.getElementById(k),esc=s=>String(s??'').replace(/[&<>"']/g,ch=>'&#'+ch.charCodeAt(0)+';')
 const b=(s,act,v,cl='')=>'<button class="'+cl+'" data-do="'+act+'" data-v="'+esc(JSON.stringify(v??null))+'">'+esc(s)+'</button>'
@@ -65,6 +68,7 @@ function got(t,m){
  const old=s?.tok;s=m;draw()
  if(old!==m.tok&&m.state==='battle')try{navigator.vibrate?.(40)}catch{}
 }
+let sure={}
 const place=c=>c.at<0?'':'<small>第 '+(c.at+1)+' 個</small>'
 function draw(){
  $('title').textContent='題本：'+s.title+(s.level?'　第 '+s.level+' 關':'')
@@ -74,19 +78,39 @@ function draw(){
   +(c.opts.length?'<ol>'+c.opts.map((o,k)=>'<li class="'+(k===c.at?'yes':c.out.includes(k)?'out':'')+'">'+(k+1)+'　'+esc(o)+'</li>').join('')+'</ol>':'')
   +(c.hint?'<div class=tip>提示：'+esc(c.hint)+'</div>':'')+(c.note?'<div class=tip>說明：'+esc(c.note)+'</div>':'')
   +(live?row(b('判答對','right',i,'go')+b('判答錯','wrong',i,'red')+(s.canHint[i]?b('顯示提示','hint',i,'gold'):'')+b('跳過這題','skip',i,'dim')):'')+'</div>').join('')
- }else $('now').innerHTML=s.modes||s.heroes?'':'<div class=wait>'+({settings:'大螢幕在設定畫面。',end:'這一場打完了。',draw:'這一場平手。'}[s.state]||'大螢幕準備中。')+'</div>'
+ }else $('now').innerHTML=s.modes||s.heroes||s.coop?'':'<div class=wait>'+({settings:'大螢幕在設定畫面。',end:'這一場打完了。',draw:'這一場平手。'}[s.state]||'大螢幕準備中。')+'</div>'
  let h=''
- if(s.modes)h+='<h2>選題本</h2><select id=books>'+s.books.map(([k,t])=>'<option value="'+esc(k)+'"'+(k===s.using?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select><h2>開始遊戲</h2>'+row(s.modes.map(([i,t])=>b(t,'mode',i,'go big')).join(''))
+ if(s.coop)h+=coop(s.coop)
+ if(s.modes)h+='<h2>選題本</h2><select id=books>'+s.books.map(([k,t])=>'<option value="'+esc(k)+'"'+(k===s.using?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select><h2>開始遊戲</h2>'+row(s.modes.map(([i,t])=>b(t,'mode',i,'go big')).join('')+b('多人合作','coop',['open'],'go big'))
  if(s.heroes)h+='<h2>選英雄</h2>'+row(s.heroes.map(([i,t])=>b(t,'hero',i,'go big')).join(''))
  h+=row((live?b('暫停','pause',null,'gold big'):'')+(s.main?b(s.main,'main',null,'go big'):'')+(s.say||[]).map(([k,t])=>b((duel&&/^p/.test(k)?'玩家 '+(+k[1]+1)+' ':'')+t,'say',k,'big')).join(''))
  if(s.next)h+='<div class=next>下一題：'+esc(s.next.q)+'<br>答案：<b>'+esc(s.next.ans)+'</b></div>'
- h+=row(b('注音：'+(s.zy?'開':'關'),'zy',null,'dim')+b('音樂：'+(s.music?'開':'關'),'music',null,'dim')+b('音效：'+(s.sound?'開':'關'),'sound',null,'dim')+(s.state==='home'?'':b('回首頁','home',null,'dim')))
+ h+=row(b('注音：'+(s.zy?'開':'關'),'zy',null,'dim')+b('音樂：'+(s.music?'開':'關'),'music',null,'dim')+b('音效：'+(s.sound?'開':'關'),'sound',null,'dim')+(s.state==='home'?'':b(s.coop?'結束多人遊戲':'回首頁','home',null,'dim')))
  $('pad').innerHTML=h
 }
+const SETS=[['level','難度',[['easy','簡單'],['normal','普通'],['hard','困難']]],['sec','每題限時',[[0,'不限時'],[20,'20 秒'],[30,'30 秒'],[60,'60 秒'],[90,'90 秒']]],['hints','每人提示次數',[[0,'不給'],[1,'1 次'],[3,'3 次'],[-1,'不限']]],['strike','怪物反擊',[[true,'開'],[false,'關']]],['cards','道具卡',[[true,'開'],[false,'關']]],['tips','溫馨小提醒',[[true,'開'],[false,'關']]],['auto','換下一題',[[false,'老師按'],[true,'自動']]]]
+function coop(c){
+ const k=(t,a,v,cl)=>b(t,'coop',[a,v],cl),ask=c.stage==='ask',on=c.crew.filter(p=>p.on).length
+ let h=''
+ if(c.stage==='lobby')h+='<div class=next>加入代碼：<b>'+esc(c.code)+'</b>　已連上 '+on+' 人</div>'+row(k('開始冒險','start',null,'go big'))
+ else h+=row(ask?k(c.pause?'繼續':'暫停','pause',null,'gold big')+k('公布答案','reveal',null,'go big')+k('跳過這題','skip',null,'dim'):c.stage==='show'?k('下一題','next',null,'go big'):c.stage==='win'?k('下一隻怪物','next',null,'go big')+k('調整設定','lobby',null,'dim'):c.stage==='lose'?k('再挑戰一次','next',null,'go big')+k('調整設定','lobby',null,'dim'):'')
+ if(ask&&c.timed)h+='<div class="row sec">'+[10,20,30].map(n=>k('加 '+n+' 秒','more',n,'dim')).join('')+'</div>'
+ h+='<h2>學生'+(ask?'（還沒交 '+c.crew.filter(p=>p.in&&p.on&&!p.done).length+' 人）':'')+'</h2>'+c.crew.map(p=>'<div class="card kid'+(p.on?'':' off')+'"><b>'+esc(p.sid)+'　'+p.name+'</b> <span class="tag '+(!p.on?'':p.ok?'ok':p.done?'bad':'')+'">'+(!p.on?'斷線':c.stage==='lobby'?'已連上':!p.in?'下一題加入':p.ok?'答對':p.done?(ask?'已交，答錯':'答錯'):p.tries?'再試一次':'作答中')+'</span>'
+  +(p.pick!==''?'<div class=q>選了：'+esc(p.pick)+'</div>':'')+(p.hint?'<div class=tip>看過提示</div>':'')
+  +'<div class=row>'+(ask&&p.in&&!p.done?k('判答對','right',p.sid,'go')+k('判答錯','wrong',p.sid,'red'):'')+k('請出','kick',p.sid,'dim')+'</div></div>').join('')
+ h+=row(k(c.lock?'房間：已鎖住':'房間：可加入','lock',null,'dim'))
+ h+='<details id=setBox'+(openSet?' open':'')+'><summary>遊戲設定</summary>'+SETS.map(([key,t,list])=>'<h2>'+t+'</h2>'+'<div class=row>'+list.map(([v,x])=>k(x,'set',[key,v],c.set[key]===v?'gold':'dim')).join('')+'</div>').join('')+'</details>'
+ return h
+}
+let openSet=false
+document.addEventListener('toggle',e=>{if(e.target.id==='setBox')openSet=e.target.open},true)
 const send=(act,v)=>net.send(key+'/do',{do:act,v,tok:s.tok})
 document.addEventListener('click',e=>{
  const x=e.target.closest('[data-do]');if(!x||!s)return
- if(x.dataset.do==='home'&&!x.dataset.sure&&!['end','draw','pick','settings'].includes(s.state)){x.dataset.sure=1;x.textContent='再按一次回首頁';return}
+ // 會清掉進度的按鈕要按兩次
+ const kick=x.dataset.v.startsWith('["kick"'),risky=kick||x.dataset.do==='home'&&!['end','draw','pick','settings'].includes(s.state),mark=x.dataset.do+x.dataset.v
+ if(risky&&!(sure.mark===mark&&Date.now()-sure.at<4000)){sure={mark,at:Date.now()};x.textContent=kick?'再按一次請出':s.coop?'再按一次結束':'再按一次回首頁';return}
+ sure={}
  send(x.dataset.do,JSON.parse(x.dataset.v))
  // 等大螢幕回覆新畫面；沒回覆就讓按鈕恢復
  document.querySelectorAll('[data-do]').forEach(y=>y.disabled=true)

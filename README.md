@@ -9,6 +9,8 @@
 - `library.js`：換題本頁（匯入 Excel、核對注音、分享）
 - `speak.js`：題目唸讀；`zhuyin.js`：替匯入的題目標台灣課本讀音
 - `teacher.html`：老師手機頁（看答案、遙控）；`remote.js` 是大螢幕這一端，`link.js` 是兩邊的連線（免費公開 MQTT 中繼）
+- `coop.js`：多人合作（大螢幕，所有判定都在這裡）；`join.html`、`join.js`：學生平板頁；`text.js`：兩邊共用的文字顯示
+- `assets/hero4～6`：補師、忍者、格鬥家（0 站立、1 出招、2 受傷），換圖時檔名不變
 - `books/`：Excel 範本與示範題本；`docs/prompt.md`：給 AI 的出題提示詞
 
 更新程式後，要把 `index.html` 裡的 `?v=` 版本號加一，學生的裝置才會拿到新版。

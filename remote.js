@@ -11,7 +11,7 @@ const phoneOn=()=>online&&Date.now()-seen<40000
 function card(t){
  const q=t.q
  return{q:text(q.q),pic:q.img&&!/^https?:|\./.test(q.img)?q.img:'',ans:text(answerText(q)),
-  opts:t.order.map(i=>text(q.opts[i])),at:t.order.indexOf(q.ans),out:t.out.map(i=>t.order.indexOf(i)),hint:q.hint||'',note:q.note||''}
+  opts:t.order.map(i=>text(q.opts[i])),at:t.order.indexOf(q.ans),out:(t.out||[]).map(i=>t.order.indexOf(i)),hint:q.hint||'',note:q.note||''}
 }
 const times=(x,y)=>({q:x+' × '+y,ans:String(x*y),opts:[],at:-1,out:[]})
 function next(){
@@ -22,6 +22,7 @@ function next(){
 const lastOf=s=>[...ui.querySelectorAll(s)].pop()
 const mainButton=()=>['hint','pause','leaving'].includes(state)?lastOf('.box .green'):['end','draw'].includes(state)?ui.querySelector('.celebration .gold,.box .gold'):null
 function snap(){
+ if(state==='coop')return coop()
  const inFight=['battle','attack','double','hint','pause','leaving'].includes(state)
  const s={state,title:book?book.title:'九九乘法',zy:zyOn,music:cfg.music,sound:cfg.sound,main:mainButton()?.textContent||''}
  if(inFight){
@@ -33,6 +34,12 @@ function snap(){
  }else if(state==='home'){s.modes=modes.map((m,i)=>[i,m]).filter(([i])=>i!==1||!book||book.pk);s.books=Library.list();s.using=book?book.id:''}
  else if(state==='pick')s.heroes=names.slice(0,3).map((n,i)=>[i,n]).filter(([i])=>!(mode===1&&turn===1&&i===id[0]))
  s.tok=[state,mode,turn,s.level||0,...(s.sides||[]).map(x=>x.q+x.at)].join('|')
+ return s
+}
+function coop(){
+ const t=Coop.question(),p=Coop.phone(),s={state,title:book?book.title:'九九乘法',zy:zyOn,music:cfg.music,sound:cfg.sound,main:'',coop:p}
+ if(t){s.sides=[card(t)];s.say=[...ui.querySelectorAll('.spk')].map(b=>[b.dataset.k,b.textContent]);const q=book&&p.stage!=='win'?book.questions[deck.find(n=>n!==t.n)]:null;s.next=q?{q:text(q.q),ans:text(answerText(q))}:null}
+ s.tok=['coop',p?.stage,p?.qid].join('|')
  return s
 }
 function push(force){
@@ -47,7 +54,8 @@ const fresh=i=>state==='battle'&&(i===0||mode===1&&i===1)&&!(mode===1&&duelTick(
 const DO={
  pause:()=>pauseGame(),
  main:()=>mainButton()?.click(),
- home:()=>{if(state!=='home'){document.getElementById('leaveBox')?.remove();home()}},
+ coop:([k,v])=>state==='coop'?Coop.act(k,v):state==='home'&&k==='open'&&(Library.close(),shut(),Coop.open()),
+ home:()=>{if(state==='coop')return Coop.act('end');if(state!=='home'){document.getElementById('leaveBox')?.remove();home()}},
  mode:i=>{if(state==='home'&&modes[i]&&(i!==1||!book||book.pk)){Library.close();shut();pick(i,0)}},
  hero:i=>{if(state==='pick'&&[0,1,2].includes(i))choose(i)},
  book:async v=>{if(state==='home'&&Library.list().some(b=>b[0]===v))await Library.use(v)},
@@ -93,9 +101,6 @@ function claim(m){
  try{localStorage.setItem('braveQuiz-phone',key)}catch{}
  setTimeout(()=>old?.close(),800)
  listen();seen=Date.now();shut();toast('老師手機連上了')
-}
-function toast(s){
- const el=document.createElement('div');el.className='toast';el.textContent=s;document.body.append(el);setTimeout(()=>el.remove(),3000)
 }
 let pairUp=null
 function status(){

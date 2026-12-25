@@ -3,7 +3,6 @@ let book=null
 const prefs={sec:30,auto:false,rate:1,voice:'',books:{}}
 try{Object.assign(prefs,JSON.parse(localStorage.braveQuiz||'{}'))}catch{}
 function savePrefs(){try{localStorage.braveQuiz=JSON.stringify(prefs)}catch{}}
-const esc=s=>String(s).replace(/[&<>"']/g,ch=>'&#'+ch.charCodeAt(0)+';')
 const bookOpt=k=>prefs.books[book.id]?.[k]??book[k]
 let zyOn=false // 注音預設關閉，記住老師在這個遊戲的選擇
 try{zyOn=localStorage.getItem('braveQuiz-zy')==='1'}catch{}
@@ -18,28 +17,6 @@ function flipZy(){
 }
 const zyBtn=()=>'<button class="dark zyBtn" onclick="flipZy()">'+zyLabel()+'</button>'
 
-// 文字（附注音）或圖片。標點跟著前一個字走，英文數字不拆開。
-function rich(text,bare,from=book){
- const src=from.imgs?.[text]||(/^https?:\/\/\S+$/.test(text)?text:'')
- if(src)return '<img src="'+esc(src)+'" alt="">'
- const tokens=from.zy?.[text]||Array.from(text).map(ch=>[ch,'']),parts=[]
- let open='' // 上一個字是前引號或英文數字時，下一個字要黏在一起
- for(const [ch,z] of tokens){
-  const html=z&&!bare?BlackboardZhuyin.buildCharHTML(ch,z,{layout:'inline',strict:false}):esc(ch)
-  const word=/[\w.:/$+\-]/.test(ch)
-  if(parts.length&&(/[，。、！？；：」』）)?!,.%°]/.test(ch)||open==='quote'||open==='word'&&word))parts[parts.length-1]+=html
-  else parts.push(html)
-  open=/[「『（(]/.test(ch)?'quote':word?'word':''
- }
- return parts.map(x=>'<span class=w>'+x+'</span>').join('')
-}
-function fitText(root=document){
- root.querySelectorAll('[data-fit]').forEach(el=>{
-  let [max,min]=el.dataset.fit.split(',').map(Number)
-  const over=()=>el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1
-  for(el.style.fontSize=max+'px';max>min&&over();)el.style.fontSize=(max-=2)+'px'
- })
-}
 document.fonts?.addEventListener('loadingdone',()=>fitText())
 
 let deck=[],cur=null
@@ -175,13 +152,14 @@ pauseGame=()=>{
  Speak.stop();game.pauseGame()
  if(state==='pause')ui.querySelector('.box .row').insertAdjacentHTML('beforeend',btn('老師手機','Remote.open()','gold'))
 }
-leaveFight=()=>{Speak.stop();game.leaveFight()}
+leaveFight=()=>{Speak.stop();state==='coop'?Coop.askLeave():game.leaveFight()}
 pick=(m,p)=>{game.pick(m,p);if(book&&cfg.time)ui.querySelector('footer span').textContent='每題 '+prefs.sec+' 秒'}
 home=()=>{
  Speak.stop();game.home()
  ui.querySelector('.top').innerHTML+=btn('換題本','Library.open()','gold')+btn('老師手機','Remote.open()','green')
  ui.querySelector('.menu h2').innerHTML='✦　題本：'+esc(book?book.title:'九九乘法')+'　✦'
  if(book&&!book.pk)ui.querySelector('.menu .green').remove()
+ ui.querySelector('.menu .row').insertAdjacentHTML('beforeend',btn('多人合作','Coop.open()','team'))
 }
 settings=()=>{
  game.settings()
