@@ -3,11 +3,15 @@ const Coop=(()=>{
 const HERO=[
  {name:'騎士',base:0,art:[0,1,2]},{name:'法師',base:1,art:[3,4,5]},{name:'射箭手',base:2,art:[6,7,8]},
  {name:'補師',base:1,file:'hero4'},{name:'忍者',base:2,file:'hero5'},{name:'格鬥家',base:0,file:'hero6'}]
-const MAX=6,HEARTS=5,LEVEL={easy:['簡單',4],normal:['普通',6],hard:['困難',8]},AWAY=13000,STORE='braveQuiz-coop'
-const CARD={double:['雙倍攻擊','這一題全隊的攻擊變兩倍'],clue:['全隊提示','每個人都看到提示'],time:['多三十秒','這一題多 30 秒'],heart:['補一顆心','全隊的愛心加一']}
+// 難度：名稱、每人要打中幾下、一個人答錯扣幾顆心；魔王的血量和攻擊力都再乘 2
+const MAX=6,EACH=2,FULL=15,BOSS=12,LEVEL={easy:['簡單',6,.5],normal:['普通',9,1],hard:['困難',12,1.5]},AWAY=13000,STORE='braveQuiz-coop'
+const CARD={double:['雙倍攻擊','這一題全隊的攻擊變兩倍'],clue:['全隊提示','每個人都看到提示'],time:['多三十秒','這一題多 30 秒'],heart:['補藥','全隊的愛心加 2 顆']}
 const DEFAULT={level:'normal',sec:0,hints:3,tips:true,strike:true,auto:false,cards:true}
 let C=null,net=null,ver=Math.floor(Date.now()/100),up=null,box=null,anim=null,heard=0
-const set=()=>C.set,rounds=()=>LEVEL[set().level][1]
+const set=()=>C.set,boss=()=>C.monster===BOSS,power=()=>boss()?2:1,rounds=()=>LEVEL[set().level][1]*power()
+// 一題最多扣掉「人數」顆心，所以不會一題就全滅
+const harm=(wrong,n)=>Math.min(n,Math.ceil(wrong*LEVEL[set().level][2]*power()))
+const foe=()=>(boss()?'魔王　':'')+names[C.monster]
 const team=()=>C.players,here=p=>Date.now()-p.seen<AWAY,active=()=>team().filter(p=>p.in&&here(p))
 const heroArt=k=>HERO[k].art?HERO[k].art.map(i=>art[i]):HERO[k].img??=[0,1,2].map(i=>{const im=new Image();im.src='assets/'+HERO[k].file+'-'+i+'.webp?v=4';return im})
 const save=()=>{try{C?localStorage.setItem(STORE,JSON.stringify(C)):localStorage.removeItem(STORE)}catch{}}
@@ -44,7 +48,7 @@ async function sheet(){
 const zyOf=s=>s&&book?.zy?.[s]?{[s]:book.zy[s]}:{}
 
 /* ---- 傳給學生 ---- */
-const stat=()=>({v:ver,stage:C.stage,qid:C.qid,pause:C.pause,left:C.left,timed:set().sec>0,round:C.round,hearts:C.hearts,hp:C.hp,max:C.max,monster:names[C.monster],
+const stat=()=>({v:ver,stage:C.stage,qid:C.qid,pause:C.pause,left:C.left,timed:set().sec>0,round:C.round,hearts:set().strike?C.hearts:null,hp:C.hp,max:C.max,monster:names[C.monster],
  wait:active().filter(p=>!p.done).length,tips:set().tips,zyOn,title:book?book.title:'九九乘法',boost:C.boost,
  ans:['strike','show','win','lose'].includes(C.stage)&&C.t?reveal():null})
 const reveal=()=>{const q=C.t.q;return{at:C.t.order.indexOf(q.ans),text:answerText(q),note:q.note||'',zy:{...zyOf(q.note),...zyOf(answerText(q))}}}
@@ -113,10 +117,10 @@ function judge(p,forced){
 }
 function playCard(p,k){
  const q=C.t.q
- if(k==='double'&&C.boost||k==='heart'&&C.hearts>=HEARTS||k==='time'&&!set().sec||k==='clue'&&!q.hint)return tell(p)
+ if(k==='double'&&C.boost||k==='heart'&&(!set().strike||C.hearts>=FULL)||k==='time'&&!set().sec||k==='clue'&&!q.hint)return tell(p)
  p.cards.splice(p.cards.indexOf(k),1)
  if(k==='double')C.boost=true
- if(k==='heart')C.hearts++
+ if(k==='heart')C.hearts=Math.min(FULL,C.hearts+2)
  if(k==='time')C.left+=30000
  if(k==='clue')team().forEach(x=>{x.hint=true;tell(x)})
  toast(HERO[p.role].name+' 使用「'+CARD[k][0]+'」');fx(600,1400,.3,'triangle')
@@ -129,40 +133,49 @@ function rescale(){
  const n=Math.max(1,team().filter(p=>p.in).length),max=n*rounds()
  if(max===C.max)return
  C.hp=C.max?Math.max(1,Math.round(C.hp/C.max*max)):max;C.max=max
- if(C.shield)C.shield=Math.min(C.shield,n)
+ if(C.shield)C.shield=Math.min(C.shield,n*power())
 }
-function begin(again){
+// 打輸再挑戰時，怪物的血量接著上次，全隊的愛心補滿
+function begin(){
  if(!team().some(here))return
- if(!again&&C.monster<12&&C.stage==='win')C.monster++
- else if(!again&&C.stage==='win')C.monster=3
- Object.assign(C,{hp:0,max:0,hearts:HEARTS,round:0,shield:0,shieldUsed:false,boost:false,lock:C.stage==='lobby'?true:C.lock})
+ const from=C.stage
+ if(from==='win')C.monster=C.monster<BOSS?C.monster+1:3
+ if(from!=='lose')Object.assign(C,{hp:0,max:0,shield:0,shieldUsed:false})
+ Object.assign(C,{hearts:0,base:0,round:0,boost:false,lock:from==='lobby'?true:C.lock})
+ team().forEach(p=>{p.life=false})
  deck=[];sums=[];shut();scene(C.monster-3);play(C.monster);next()
+ if(boss())toast('魔王關卡！血量兩倍，攻擊力也兩倍')
 }
+// 每個人上場時帶 2 顆心進來，中途加入的人也一樣
+function bringHearts(){team().forEach(p=>{if(p.in&&!p.life){p.life=true;C.hearts=Math.min(FULL,C.hearts+EACH);C.base+=EACH}})}
 function next(){
  anim=null;Speak.stop()
  team().forEach(p=>Object.assign(p,blank(),{in:here(p)||p.in,wrong:undefined}))
  team().forEach(p=>{if(!here(p))p.in=false})
  if(!team().some(p=>p.in))return waitTeam()
- rescale()
+ rescale();bringHearts()
  C.t=deal1();C.qid=(C.qid||0)+1;C.round++;C.stage='ask';C.pause=false;C.boost=false;C.left=set().sec*1000;C.asked=Date.now();C.ready=0
  sendQuestion();team().forEach(tell);spread();board()
  if(prefs.auto)Speak.start('q')
 }
 function waitTeam(){toast('還沒有學生連上，請等一下');C.stage=C.round?'show':'lobby';spread();board()}
-function finish(){
+function finish(early){
  if(C.stage!=='ask')return
  const crew=team().filter(p=>p.in),hits=crew.filter(p=>p.ok),q=C.t.q
+ // 第一次就答錯、或時間到還沒答的人，怪物會反擊；斷線、或老師提早公布時還沒答的不算
+ const wrong=crew.filter(p=>p.first==null?!early&&here(p):!p.first).length
  crew.forEach(p=>{p.done=true})
  C.log.push({at:Date.now(),round:C.round,book:book?book.title:'九九乘法',q:text(q.q),ans:text(answerText(q)),
   rows:crew.map(p=>({sid:p.sid,pick:p.ok&&!p.wrong&&p.tries?text(answerText(q)):p.wrong!=null||p.pick!=null?text(q.type==='number'?p.pick??p.wrong:q.opts[p.wrong??p.pick]):'沒有作答',first:!!p.first,ok:p.ok,sec:p.took,hint:p.hinted}))})
  hits.forEach(p=>p.hits++)
  if(book&&crew.some(p=>!p.first))again(C.t)
  C.stage='strike'
- const miss=set().strike&&!(book&&bookOpt('retry'))&&hits.length*2<crew.length
- anim={t:performance.now()+350,list:hits.map(p=>p.role),hit:0,counter:miss,bitten:false,all:hits.length===crew.length&&crew.length>0}
+ const dmg=set().strike?harm(wrong,crew.length):0
+ anim={t:performance.now()+350,list:hits.map(p=>p.role),hit:0,counter:dmg,bitten:false,all:hits.length===crew.length&&crew.length>0}
  if(anim.all&&set().cards){
   const least=Math.min(...crew.map(p=>p.cards.length)),lucky=shuffle(crew.filter(p=>p.cards.length===least&&least<2))[0]
-  if(lucky){const pool=Object.keys(CARD).filter(k=>k!=='time'||set().sec);lucky.cards.push(pool[Math.floor(Math.random()*pool.length)]);anim.gift=lucky.role}
+  if(lucky){const pool=Object.keys(CARD).filter(k=>(k!=='time'||set().sec)&&(k!=='heart'||set().strike));if(set().strike&&C.hearts<=C.base/2)pool.push('heart','heart') // 愛心剩不到一半時，比較容易拿到補藥
+   lucky.cards.push(pool[Math.floor(Math.random()*pool.length)]);anim.gift=lucky.role}
  }
  team().forEach(tell);spread();board();fx(hits.length?640:350,hits.length?1060:220,.25)
 }
@@ -179,7 +192,7 @@ function strikeTick(now){
  const end=volleyEnd()
  if(now<end)return
  if(A.counter&&C.hp>0){
-  if(!A.bitten&&now>=end+450){A.bitten=true;C.hearts--;fx(260,60,.4,'sawtooth',.12);bars()}
+  if(!A.bitten&&now>=end+450){A.bitten=true;C.hearts=Math.max(0,C.hearts-A.counter);fx(260,60,.4,'sawtooth',.12);bars()}
   if(now<end+1300)return
  }
  anim=null
@@ -187,7 +200,7 @@ function strikeTick(now){
  else if(C.hearts<=0)C.stage='lose'
  else{
   C.stage='show';C.shown=now
-  if(!C.shieldUsed&&C.hp<=C.max/2){C.shieldUsed=true;C.shield=team().filter(p=>p.in).length;toast('怪物張開護盾！先一起打破護盾')}
+  if(!C.shieldUsed&&C.hp<=C.max/2){C.shieldUsed=true;C.shield=team().filter(p=>p.in).length*power();toast('怪物張開護盾！先一起打破護盾')}
  }
  if(A.gift!=null&&C.stage==='show')toast('全隊答對！'+HERO[A.gift].name+' 得到一張道具卡')
  spread();board()
@@ -214,11 +227,12 @@ setInterval(()=>{
 
 /* ---- 老師的操作：大螢幕按鈕和老師手機共用 ---- */
 const DO={
- start:()=>{if(C.stage==='lobby')begin(true)},
- next:()=>{if(C.stage==='show')next();else if(C.stage==='win')begin(false);else if(C.stage==='lose')begin(true)},
+ start:()=>{if(C.stage==='lobby')begin()},
+ next:()=>{if(C.stage==='show')next();else if(C.stage==='win'||C.stage==='lose')begin()},
+ monster:n=>{if(C.stage==='lobby'&&Number.isInteger(n)&&n>=3&&n<=BOSS){C.monster=n;changed();lobby()}},
  pause:()=>{if(C.stage==='ask'){C.pause=!C.pause;Speak.stop();if(C.pause)track?.pause();else play(C.monster);spread();board()}},
  more:n=>{if(C.stage==='ask'&&set().sec&&[10,20,30].includes(n)){C.left+=n*1000;spread()}},
- reveal:()=>{if(C.stage==='ask'){C.pause=false;finish()}},
+ reveal:()=>{if(C.stage==='ask'){C.pause=false;finish(true)}},
  skip:()=>{if(C.stage==='ask'){if(book)deck.push(C.t.n);C.round--;next()}},
  lock:()=>{C.lock=!C.lock;changed()},
  kick:sid=>{const p=team().find(x=>x.sid===sid);if(!p)return;say(p.pid,'gone');C.players=team().filter(x=>x!==p);if(C.stage!=='lobby')rescale();changed();bars()},
@@ -226,7 +240,7 @@ const DO={
  wrong:sid=>{const p=team().find(x=>x.sid===sid);if(p&&p.in&&!p.done&&C.stage==='ask')judge(p,false)},
  set:([k,v])=>{const ok={level:x=>LEVEL[x],sec:x=>[0,20,30,60,90].includes(x),hints:x=>[-1,0,1,3].includes(x),tips:x=>typeof x==='boolean',strike:x=>typeof x==='boolean',auto:x=>typeof x==='boolean',cards:x=>typeof x==='boolean'}[k]
   if(ok?.(v)){C.set[k]=v;prefs.coop=C.set;savePrefs();if(k==='level'&&C.max)rescale();changed();team().forEach(tell);if(box)lobby()}},
- lobby:()=>{if(C.stage==='win'||C.stage==='lose'){C.stage='lobby';C.t=null;C.lock=false;C.monster=C.monster<12?C.monster+(C.wins?1:0):3;spread();lobby()}},
+ lobby:()=>{if(C.stage==='win'||C.stage==='lose'){if(C.stage==='win')C.monster=C.monster<BOSS?C.monster+1:3;C.stage='lobby';C.t=null;C.lock=false;spread();lobby()}},
  save:()=>exportLog(),
  end:()=>end()
 }
@@ -273,7 +287,7 @@ function lobby(){
  box.innerHTML='<header><h1>多人合作　<small>題本：'+esc(book?book.title:'九九乘法')+'</small></h1><div class=acts>'+btn('老師手機','Remote.open()','green')+(C.log.length?btn('下載紀錄','Coop.act(\'save\')','dark'):'')+btn('回首頁','Coop.askLeave()','gold')+'</div></header>'
  +'<div class=coMain><div class=coJoin><div class=qr></div><p>用平板掃描加入<br>或打開網址，輸入代碼</p><b class=code>'+C.code.toUpperCase()+'</b><button class=dark onclick="Coop.copy(this)">複製加入網址</button><p class="now net"></p></div>'
  +'<div class=coSide><div class=crew></div><div class=acts id=coGo></div>'
- +'<div class=coSet>'+line('難度',pickOne('level',Object.keys(LEVEL).map(k=>[k,LEVEL[k][0]])))
+ +'<div class=coSet>'+line('怪物','<select aria-label="怪物" onchange="Coop.act(\'monster\',+this.value)">'+names.slice(3).map((s,i)=>'<option value='+(i+3)+(i+3===C.monster?' selected':'')+'>'+(i+3===BOSS?'魔王　':(i+1)+'　')+s+'</option>').join('')+'</select>',1)+line('難度',pickOne('level',Object.keys(LEVEL).map(k=>[k,LEVEL[k][0]])),1)+'<p class=rule></p>'
  +line('每題限時',pickOne('sec',[[0,'不限時'],[20,'20 秒'],[30,'30 秒'],[60,'60 秒'],[90,'90 秒']]))
  +line('每人提示次數',pickOne('hints',[[0,'不給'],[1,'1 次'],[3,'3 次'],[-1,'不限']]))
  +line('怪物反擊',pickOne('strike',yn),1)+line('全隊答對，送道具卡',pickOne('cards',yn),1)
@@ -285,7 +299,13 @@ function crewList(){
  const el=box?.querySelector('.crew');if(!el)return
  el.innerHTML=Array.from({length:MAX},(_,i)=>{const p=team()[i];return p?'<div class="mate'+(here(p)?'':' away')+'"><img src="'+heroArt(p.role)[0].src+'" alt=""><b>'+HERO[p.role].name+'</b>'+(here(p)?'':'<small>斷線</small>')+'</div>':'<div class="mate empty"><b>等人加入</b></div>'}).join('')
  const n=team().filter(here).length
+ box.querySelector('.rule').textContent=rule(Math.max(1,n))
  box.querySelector('#coGo').innerHTML=(n?btn('開始冒險（'+n+' 人）','Coop.act(\'start\')','green big'):'<button class="dark big" disabled>等學生加入</button>')+btn(C.lock?'房間已鎖住':'鎖住房間','Coop.act(\'lock\')',C.lock?'gold':'dark')
+}
+// 用現在的人數算給老師看
+function rule(n){
+ const bite=[1,2].filter(k=>k<=n).map(k=>k+' 人'+(k>1?'':'答錯')+'扣 '+harm(k,n)+' 顆')
+ return n+' 人：怪物 '+n*rounds()*10+' HP，'+(set().strike?'愛心 '+n*EACH+' 顆，'+bite.join('，')+'，補藥最多加到 '+FULL+' 顆':'怪物不反擊，不會扣愛心')
 }
 function shut(){box?.remove();box=null}
 function copy(b){const s=link();(navigator.clipboard?.writeText(s)??Promise.reject()).then(()=>b.textContent='已複製').catch(()=>{b.textContent=s})}
@@ -302,10 +322,10 @@ function end(){
 }
 
 /* ---- 大螢幕畫面 ---- */
-const heart=n=>'<span class=hearts>'+'<i class=on>♥</i>'.repeat(Math.max(0,n))+'<i>♥</i>'.repeat(Math.max(0,HEARTS-n))+'</span>'
+const heart=n=>'<div class=hearts>'+'<i class=on>♥</i>'.repeat(n)+'<i>♥</i>'.repeat(Math.max(0,C.base-n))+'</div>'
 function bars(){
  const h=ui.querySelector('.coHud');if(!h||!C)return
- h.innerHTML='<div class=fighter><span style="float:right">第 '+C.round+' 回合</span>全隊　'+(set().strike?heart(C.hearts):'')+(C.boost?'　<b class=boost>攻擊 ×2</b>':'')+'</div><div class="fighter enemy"><span style="float:right">'+C.hp*10+' / '+C.max*10+' HP</span>'+names[C.monster]+(C.shield?'　<b class=shield>護盾 '+C.shield+'</b>':'')+'<div class=bar><i class=on style="flex:none;width:'+C.hp/C.max*100+'%"></i></div></div>'
+ h.innerHTML='<div class=fighter><span style="float:right">第 '+C.round+' 回合</span>全隊'+(set().strike?'愛心　<b class=count>'+C.hearts+'</b>':'')+(C.boost?'　<b class=boost>攻擊 ×2</b>':'')+(set().strike?heart(C.hearts):'')+'</div><div class="fighter enemy"><span style="float:right">'+C.hp*10+' / '+C.max*10+' HP</span>'+foe()+(C.shield?'　<b class=shield>護盾 '+C.shield+'</b>':'')+'<div class=bar><i class=on style="flex:none;width:'+C.hp/C.max*100+'%"></i></div></div>'
 }
 let labels=[]
 function heroNames(){labels=C?team().map(p=>({role:p.role,on:here(p),in:p.in,done:p.done,again:p.again})):[]}
@@ -314,7 +334,7 @@ function board(){
  shut();state='coop';heroNames()
  const {q,order}=C.t||{},open=C.stage!=='ask',win=C.stage==='win',lose=C.stage==='lose'
  if(win||lose){
-  ui.innerHTML='<div class=banner>'+(win?'全隊勝利！':'再接再厲！')+'</div><div class="menu celebration"><h2>'+(win?'✦　大家一起打敗了 '+names[C.monster]+'　✦':names[C.monster]+' 還剩 '+C.hp*10+' HP')+'</h2>'+row(btn(win?'下一隻怪物':'再挑戰一次','Coop.act(\'next\')','gold')+btn('調整設定','Coop.act(\'lobby\')','green')+btn('下載紀錄','Coop.act(\'save\')','dark'))+'</div>'
+  ui.innerHTML='<div class=banner>'+(win?'全隊勝利！':'再接再厲！')+'</div><div class="menu celebration"><h2>'+(win?'✦　大家一起打敗了 '+names[C.monster]+'　✦':'接關時，'+names[C.monster]+' 還剩 '+C.hp*10+' HP')+'</h2>'+row(btn(win?(C.monster===BOSS-1?'挑戰魔王':'下一隻怪物'):'接著打','Coop.act(\'next\')','gold')+btn('調整設定','Coop.act(\'lobby\')','green')+btn('下載紀錄','Coop.act(\'save\')','dark'))+'</div>'
   return
  }
  const shown=order.map((i,k)=>'<button tabindex=-1 class="'+(open?i===q.ans?'yes':'no':'')+'"><b>'+(k+1)+'</b><span data-fit="44,20"><i>'+rich(q.opts[i],q.bare)+'</i></span></button>').join('')
@@ -357,6 +377,7 @@ function paintScene(now){
   label(HERO[p.role].name,x,y+20,20)
   if(C.stage==='ask')label(!p.on?'斷線':p.done?'✓':p.again?'再試':'…',x,y-size-6,p.done?38:26,p.done?'#8dffb5':'#fff')
  })
+ if(A?.bitten&&now-end<1300)label('−'+A.counter+' ♥',330,150-(now-end-450)*.03,64,'#ff8fa6')
  if(A)A.list.forEach((role,k)=>{const e=now-(A.t+k*GAP);if(e>=0&&e<FLY+400){const b=HERO[role].base;hitLabel(b,mx-700,mx,clamp(e/FLY),e-FLY,b===0,e,role)}})
 }
 // 沿用原本的招式特效；護盾還在時不顯示扣血
@@ -376,7 +397,7 @@ step=now=>{if(state!=='coop')return stepSolo(now);requestAnimationFrame(step);pa
 /* ---- 給老師手機 ---- */
 function phone(){
  if(!C)return null
- return{stage:C.stage,pause:C.pause,lock:C.lock,code:C.code.toUpperCase(),timed:set().sec>0,qid:C.qid,round:C.round,hp:C.hp*10+' / '+C.max*10,set:set(),log:C.log.length,
+ return{stage:C.stage,pause:C.pause,lock:C.lock,code:C.code.toUpperCase(),timed:set().sec>0,qid:C.qid,round:C.round,hp:C.hp*10+' / '+C.max*10,hearts:set().strike?C.hearts:null,foe:foe(),monster:C.monster,monsters:C.stage==='lobby'?names.slice(3):[],rule:rule(Math.max(1,team().filter(here).length)),set:set(),log:C.log.length,
   crew:team().map(p=>({sid:p.sid,name:HERO[p.role].name,on:here(p),in:p.in,done:p.done,ok:p.ok,tries:p.tries,hint:p.hinted,
    pick:p.pick==null?'':C.t?(C.t.q.type==='number'?p.pick:'第 '+(C.t.order.indexOf(p.pick)+1)+' 個　'+text(C.t.q.opts[p.pick])):''}))}
 }
@@ -384,7 +405,7 @@ function phone(){
 Library.ready.then(()=>{
  let old;try{old=JSON.parse(localStorage.getItem(STORE))}catch{}
  if(!old||Date.now()-Math.max(old.at,old.asked||0)>6*3600e3||(old.book||'')!==(prefs.current||''))return
- C=old;C.players.forEach(p=>{p.seen=0;p.v+=50});if(C.stage==='strike')C.stage='show';C.pause=C.stage==='ask';C.set={...DEFAULT,...C.set}
+ C=old;C.players.forEach(p=>{p.seen=0;p.v+=50});if(C.stage==='strike')C.stage='show';C.pause=C.stage==='ask';C.set={...DEFAULT,...C.set};C.base??=EACH*C.players.length
 })
 function restore(){
  if(!C||net)return

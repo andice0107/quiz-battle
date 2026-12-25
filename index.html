@@ -55,7 +55,7 @@ main:has(.top) #controls button:last-child{display:none}
 .celebration:has(.voiceNote) h2{font-size:31px;line-height:43px;margin:0}
 .voiceNote{font-size:27px;line-height:40px;margin:0 auto 10px;color:#fff}
 </style>
-<link rel=stylesheet href="book.css?v=4">
+<link rel=stylesheet href="book.css?v=5">
 <main id=app><div id=bg></div><canvas id=cv width=1280 height=720></canvas><div id=screen></div><nav id="controls" hidden aria-label="遊戲控制"><button id="snd" onclick="switchAudio('sound')"></button><button id="bgm" onclick="switchAudio('music')"></button><button onclick="leaveFight()">回首頁</button></nav></main>
 <script>
 let ui=document.querySelector('#screen'),c=cv.getContext('2d'),fit=()=>app.style.transform='translate(-50%,-50%) scale('+Math.min(innerWidth/1280,innerHeight/720)+')';onresize=fit;fit()
@@ -489,14 +489,14 @@ const stages=["assets/img02.webp", "assets/img03.webp", "assets/img04.webp", "as
 const art=["assets/img12.webp", "assets/img13.webp", "assets/img14.webp", "assets/img15.webp", "assets/img16.webp", "assets/img17.webp", "assets/img18.webp", "assets/img19.webp", "assets/img20.webp", "assets/img21.webp", "assets/img22.webp", "assets/img23.webp", "assets/img24.webp", "assets/img25.webp", "assets/img26.webp", "assets/img27.webp", "assets/img28.webp", "assets/img29.webp", "assets/img30.webp", "assets/img31.webp", "assets/img32.webp", "assets/img33.webp", "assets/img34.webp", "assets/img35.webp", "assets/img36.webp", "assets/img37.webp", "assets/img38.webp", "assets/img39.webp", "assets/img40.webp", "assets/img41.webp", "assets/img42.webp", "assets/img43.webp", "assets/img44.webp", "assets/img45.webp", "assets/img46.webp", "assets/img47.webp", "assets/img48.webp", "assets/img49.webp", "assets/img50.webp", "assets/img51.webp", "assets/img52.webp", "assets/img53.webp","assets/img54.webp","assets/img55.webp","assets/img56.webp","assets/img57.webp","assets/img58.webp","assets/img59.webp","assets/img60.webp","assets/img61.webp","assets/img62.webp","assets/img63.webp","assets/img64.webp","assets/img65.webp","assets/img66.webp","assets/img67.webp","assets/img68.webp","assets/img69.webp","assets/img70.webp","assets/img71.webp","assets/img72.webp","assets/img73.webp","assets/img74.webp"].map(uri=>{const im=new Image();im.src=uri;return im})
 </script>
 <script src="vendor/zhuyin-renderer.js"></script>
-<script src="zhuyin.js?v=4"></script>
-<script src="speak.js?v=4"></script>
-<script src="text.js?v=4"></script>
-<script src="book.js?v=4"></script>
-<script src="library.js?v=4"></script>
-<script src="link.js?v=4"></script>
-<script src="coop.js?v=4"></script>
-<script src="remote.js?v=4"></script>
+<script src="zhuyin.js?v=5"></script>
+<script src="speak.js?v=5"></script>
+<script src="text.js?v=5"></script>
+<script src="book.js?v=5"></script>
+<script src="library.js?v=5"></script>
+<script src="link.js?v=5"></script>
+<script src="coop.js?v=5"></script>
+<script src="remote.js?v=5"></script>
 <script>
 scene(0);ui.innerHTML='<div class=box>勇者準備中…</div>'
 Promise.all([Library.ready,...art.map(im=>im.decode())]).then(()=>{home();Coop.restore();requestAnimationFrame(step)}).catch(()=>{ui.innerHTML='<div class=box>請使用新版 Chrome 或 Edge 開啟</div>'})

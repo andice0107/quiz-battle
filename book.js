@@ -1,6 +1,6 @@
 /* 題本模式：沒有選題本時（book 為 null），遊戲就是原本的九九乘法，以下包裝都直接交還原本的函式。 */
 let book=null
-const prefs={sec:30,auto:false,rate:1,voice:'',books:{}}
+const prefs={sec:30,auto:false,rate:1,voice:'',books:{},fight:{}}
 try{Object.assign(prefs,JSON.parse(localStorage.braveQuiz||'{}'))}catch{}
 function savePrefs(){try{localStorage.braveQuiz=JSON.stringify(prefs)}catch{}}
 const bookOpt=k=>prefs.books[book.id]?.[k]??book[k]
@@ -16,6 +16,17 @@ function flipZy(){
  fitText()
 }
 const zyBtn=()=>'<button class="dark zyBtn" onclick="flipZy()">'+zyLabel()+'</button>'
+
+// 怪物反擊：單人、雙人、闖關各自記住，預設開。關掉後答錯只看答案，不扣血
+const fights=(m=mode)=>prefs.fight[m]!==false
+const fightLabel=m=>(m===1?'答錯被對手攻擊：':'怪物反擊：')+(fights(m)?'開':'關')
+const shortFight=m=>modes[m].slice(0,2)+'：'+(fights(m)?'開':'關')
+function flipFight(m=mode){
+ prefs.fight[m]=!fights(m);savePrefs()
+ document.querySelectorAll('.fightBtn').forEach(b=>{const k=+b.dataset.m;b.textContent=b.dataset.short?shortFight(k):fightLabel(k);b.classList.toggle('green',fights(k));b.classList.toggle('dark',!fights(k))})
+}
+const fightBtn=(m,short)=>'<button class="fightBtn '+(fights(m)?'green':'dark')+'" data-m="'+m+'"'+(short?' data-short=1':'')+' onclick="flipFight('+m+')">'+(short?shortFight(m):fightLabel(m))+'</button>'
+const fightLine=()=>'<div class="line fightLine">怪物反擊<span>'+[0,1,2].map(m=>fightBtn(m,true)).join('')+'</span></div>'
 
 document.fonts?.addEventListener('loadingdone',()=>fitText())
 
@@ -46,9 +57,28 @@ const options=(t,side,max,min)=>'<div class="opts kai n'+t.order.length+(t.order
 const pad=call=>'<div class=keys>'+[7,8,9,4,5,6,1,2,3,'清除',0,'確認'].map(k=>btn(k,call,k==='清除'?'gold':k==='確認'?'green':'')).join('')+'</div>'
 const canHint=q=>cfg.hint&&q.hint
 
+// 答錯又關掉反擊時，不出招，停一下讓學生看答案再換題
+let calmAt=0
+function blow(timeout){
+ if(fights()||!timeout&&Number(input)===a*b)return game.attack(timeout)
+ state='calm';hit=null;calmAt=performance.now();fx(350,220,.25)
+ document.querySelector(mode===1?'#msg'+turn:'#status').textContent=(timeout?'時間到　':'再試試　')+a+' × '+b+' ＝ '+a*b
+ if(!book){const el=document.getElementById(mode===1?'out'+turn:'ans');el.textContent=a*b;el.style.color='#8dffb5'}
+}
+function endCalm(){if(mode!==1)return question();deal(turn);state='battle';duel();last=performance.now()}
+const frame=step
+step=now=>{if(state==='calm'&&now-calmAt>2000)endCalm();frame(now)}
 function strike(ok,timeout,q){
- Speak.stop();a=b=1;input=ok?'1':'0';state='battle';game.attack(timeout)
- document.querySelector(mode===1?'#msg'+turn:'#status').innerHTML=ok?'✓ 答對了！':(timeout?'時間到　':'')+'答案是 '+esc(shortAnswer(q))
+ Speak.stop();a=b=1;input=ok?'1':'0';state='battle';blow(timeout)
+ document.querySelector(mode===1?'#msg'+turn:'#status').innerHTML=ok?'✓ 答對了！':cur.keep?'怪物反擊！等一下再回答一次':(timeout?'時間到　':'')+'答案是 '+esc(shortAnswer(q))
+}
+// 看完說明以後：有反擊就先挨打，再換題或同一題再答一次
+function afterMiss(timeout){
+ const retry=bookOpt('retry')
+ Speak.stop();ui.querySelector('.tell')?.remove()
+ if(retry)cur.value=''
+ if(!fights())return retry?resume():question()
+ cur.keep=retry;strike(false,timeout,cur.q)
 }
 const shortAnswer=q=>book.imgs?.[answerText(q)]?'第 '+(cur.order.indexOf(q.ans)+1)+' 個':Zhuyin.plain(answerText(q))
 function holdClock(){if(cfg.time)left-=Math.max(0,performance.now()-last)}
@@ -63,7 +93,7 @@ function miss(timeout,i){
  ui.insertAdjacentHTML('beforeend','<div class="box tell"><h2>'+(timeout?'時間到了':'再想一想')+'</h2>'
  +(retry?'':'<div class="reveal kai">答案是：'+rich(answerText(q),false)+'</div>')
  +(why?'<div class="why kai" data-fit="38,24"><div>'+rich(why,false)+'</div></div>':retry?'<div class="why kai"><div>這個答案不太適合，再選一次看看。</div></div>':'')
- +row((said?Speak.button('why','唸說明',said):'')+btn(retry?'再回答一次':'知道了',retry?'cur.value=\'\';resume()':'strike(false,'+!!timeout+',cur.q)','green'))+'</div>')
+ +row((said?Speak.button('why','唸說明',said):'')+btn(retry?'再回答一次':'知道了','afterMiss('+!!timeout+')','green'))+'</div>')
  fitText(ui)
 }
 function answer(i){
@@ -83,11 +113,17 @@ function tap(e,side,i){
 }
 
 // 保留原本的函式，再依有沒有題本分流
-const game={attack,home,pick,question,battle,deal,duel,duelTick,submitSide,duelKey,key,hint,settings,start,pauseGame,leaveFight}
-attack=timeout=>book&&mode!==1?miss(true):game.attack(timeout)
-start=keep=>{if(state==='pick'){deck=[];cur=null}game.start(keep)}
+const game={attack,bothLate,home,pick,question,battle,deal,duel,duelTick,submitSide,duelKey,key,hint,settings,start,pauseGame,leaveFight}
+attack=timeout=>book&&mode!==1?miss(true):blow(timeout)
+bothLate=now=>{
+ if(fights())return game.bothLate(now)
+ id.forEach((n,i)=>actor(n,290+700*i,361,1.08,1-2*i))
+ if(now-hit.t>2000){deal(0);deal(1);resume()}
+}
+start=keep=>{if(state==='pick'){deck=[];cur=null}else if(cur)cur.keep=false;game.start(keep)}
 question=()=>{
  if(!book)return game.question()
+ if(cur?.keep){cur.keep=false;hit=null;state='battle';last=performance.now();return battle()}
  hit=null;cur=draw(cur?.n);left=prefs.sec*1000;last=performance.now();state='battle'
  play(mode===2?3+lv:hp[1-turn]===10?1:0);battle()
  if(prefs.auto)Speak.start('q')
@@ -122,6 +158,7 @@ duel=()=>{
 }
 duelTick=now=>{
  const was=state,done=game.duelTick(now)
+ if(done&&was!=='double'&&state==='double'&&!fights()){hp=hp.map(n=>n+10);document.querySelectorAll('.fighter').forEach((el,i)=>el.outerHTML=fighter(i))}
  if(book&&done&&was!=='double'&&state==='double')pair.forEach((t,i)=>{again(t);document.getElementById('msg'+i).textContent='時間到，答案是 '+Zhuyin.plain(answerText(t.q))})
  return done
 }
@@ -150,10 +187,10 @@ hint=(i=0)=>{
 }
 pauseGame=()=>{
  Speak.stop();game.pauseGame()
- if(state==='pause')ui.querySelector('.box .row').insertAdjacentHTML('beforeend',btn('老師手機','Remote.open()','gold'))
+ if(state==='pause')ui.querySelector('.box .row').insertAdjacentHTML('beforeend',btn('老師手機','Remote.open()','gold')+fightBtn(mode))
 }
-leaveFight=()=>{Speak.stop();state==='coop'?Coop.askLeave():game.leaveFight()}
-pick=(m,p)=>{game.pick(m,p);if(book&&cfg.time)ui.querySelector('footer span').textContent='每題 '+prefs.sec+' 秒'}
+leaveFight=()=>{Speak.stop();if(state==='calm')endCalm();state==='coop'?Coop.askLeave():game.leaveFight()}
+pick=(m,p)=>{game.pick(m,p);if(book&&cfg.time)ui.querySelector('footer span').textContent='每題 '+prefs.sec+' 秒';ui.querySelector('footer .row').insertAdjacentHTML('beforeend',fightBtn(m))}
 home=()=>{
  Speak.stop();game.home()
  ui.querySelector('.top').innerHTML+=btn('換題本','Library.open()','gold')+btn('老師手機','Remote.open()','green')
@@ -163,8 +200,10 @@ home=()=>{
 }
 settings=()=>{
  game.settings()
+ const box=ui.querySelector('.box')
+ box.lastElementChild.insertAdjacentHTML('beforebegin',fightLine())
  if(!book)return
- const box=ui.querySelector('.box'),lines=box.querySelectorAll('.line')
+ const lines=box.querySelectorAll('.line')
  lines[0].previousSibling.remove()
  lines[0].className='line now';lines[0].innerHTML='題本：'+esc(book.title)+btn('題本設定','bookSettings()','gold')
  lines[1].firstChild.textContent='每題限時 '+prefs.sec+' 秒'
@@ -177,7 +216,7 @@ function bookSettings(){
  Speak.stop();scene(0);state='settings'
  const line=(s,b)=>'<div class=line>'+s+'<span>'+b+'</span></div>',secs=[10,20,30,60],v=Speak.voice()
  ui.innerHTML='<div class="box bookset"><h2>題本設定</h2>'
- +line('答錯的時候',btn('看說明，再答一次','setBook(\'retry\',true)',bookOpt('retry')?'gold':'dark')+btn('被怪物攻擊','setBook(\'retry\',false)',bookOpt('retry')?'dark':'gold'))
+ +line('答錯的時候',btn('看說明，再答一次','setBook(\'retry\',true)',bookOpt('retry')?'gold':'dark')+btn('看答案，換下一題','setBook(\'retry\',false)',bookOpt('retry')?'dark':'gold'))
  +line('出題順序',btn('隨機','setBook(\'order\',false)',bookOpt('order')?'dark':'gold')+btn('照題本順序','setBook(\'order\',true)',bookOpt('order')?'gold':'dark'))
  +line('限時秒數（要先開啟限時）',secs.map(n=>btn(n,'setPref(\'sec\','+n+')',prefs.sec===n?'gold':'dark')).join(''))
  +line('注音',zyBtn())

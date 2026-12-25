@@ -20,10 +20,10 @@ function next(){
  return q?{q:text(q.q),ans:text(answerText(q))}:null
 }
 const lastOf=s=>[...ui.querySelectorAll(s)].pop()
-const mainButton=()=>['hint','pause','leaving'].includes(state)?lastOf('.box .green'):['end','draw'].includes(state)?ui.querySelector('.celebration .gold,.box .gold'):null
+const mainButton=()=>['hint','pause','leaving'].includes(state)?lastOf('.box .green:not(.fightBtn)'):['end','draw'].includes(state)?ui.querySelector('.celebration .gold,.box .gold'):null
 function snap(){
  if(state==='coop')return coop()
- const inFight=['battle','attack','double','hint','pause','leaving'].includes(state)
+ const inFight=['battle','attack','calm','double','hint','pause','leaving'].includes(state)
  const s={state,title:book?book.title:'九九乘法',zy:zyOn,music:cfg.music,sound:cfg.sound,main:mainButton()?.textContent||''}
  if(inFight){
   s.sides=mode===1?pair.map(t=>book?card(t):times(t.x,t.y)):[book?card(cur):times(a,b)]
@@ -33,6 +33,7 @@ function snap(){
   s.say=root?[...root.querySelectorAll('.spk')].map(b=>[b.dataset.k,b.textContent]):[]
  }else if(state==='home'){s.modes=modes.map((m,i)=>[i,m]).filter(([i])=>i!==1||!book||book.pk);s.books=Library.list();s.using=book?book.id:''}
  else if(state==='pick')s.heroes=names.slice(0,3).map((n,i)=>[i,n]).filter(([i])=>!(mode===1&&turn===1&&i===id[0]))
+ if(inFight||state==='pick')s.fight=fightLabel(mode)
  s.tok=[state,mode,turn,s.level||0,...(s.sides||[]).map(x=>x.q+x.at)].join('|')
  return s
 }
@@ -62,6 +63,7 @@ const DO={
  hint:i=>{if(fresh(i)&&cfg.hint&&(!book||(mode===1?pair[i]:cur).q.hint))hint(i)},
  say:k=>{if([...ui.querySelectorAll('.spk')].some(b=>b.dataset.k===k))Speak.toggle(k)},
  zy:()=>flipZy(),music:()=>switchAudio('music'),sound:()=>switchAudio('sound'),
+ fight:()=>{if(state!=='coop'&&state!=='home')flipFight()},
  skip:i=>{
   if(!fresh(i))return
   Speak.stop()
@@ -83,7 +85,7 @@ function judge(i,ok){
 async function command(m){
  const act=Object.hasOwn(DO,m.do)?DO[m.do]:null
  // 畫面已經換了（例如學生剛好先作答），舊的指令就不做，免得判到下一題
- if(act&&(m.tok===snap().tok||['home','zy','music','sound'].includes(m.do)))try{await act(m.v)}catch(e){console.error(e)}
+ if(act&&(m.tok===snap().tok||['home','zy','music','sound','fight'].includes(m.do)))try{await act(m.v)}catch(e){console.error(e)}
  push(true)
 }
 

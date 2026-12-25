@@ -195,7 +195,7 @@ const card=(id,title,about,extra='')=>{const on=(prefs.current||'')===id;return 
 function preview(){
  const {book:b,issues}=draft,kinds={choice:'選擇',yesno:'是非',number:'數字'}
  return '<header><h1>檢查題本：'+esc(b.title)+'</h1><div class=acts>'+btn('可以，開始用這份','Library.keep()','green')+btn('取消','Library.drop()','dark')+'</div></header>'
- +'<div class=msg>讀到 '+b.questions.length+' 題。答錯時'+(b.retry?'先看說明再答一次':'會被怪物攻擊')+'，'+(b.pk?'可以雙人 PK':'不開放雙人 PK')+'。</div>'
+ +'<div class=msg>讀到 '+b.questions.length+' 題。答錯時'+(b.retry?'先看說明再答一次':'看答案再換下一題')+'，'+(b.pk?'可以雙人 PK':'不開放雙人 PK')+'。</div>'
  +(issues.length?'<div class="msg bad">請看一下：<ul>'+issues.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>':'')
  +(b.check.length?'<h2>多音字請核對（不對的話，選另一個讀音）</h2><div class=fixes>'+b.check.map((x,i)=>'<label><span>…'+esc(x.near).replace(esc(x.ch),'<em>'+esc(x.ch)+'</em>')+'…</span><select onchange="Library.fixZy('+i+',this.value)">'+[x.used,...x.others].map(z=>'<option>'+esc(z)+'</option>').join('')+'</select></label>').join('')+'</div>':'')
  +'<h2>題目</h2><table class="sheet kai">'+b.questions.map((q,i)=>'<tr><td>'+(i+1)+'<br><small>'+kinds[q.type]+'</small></td><td>'+(q.img?(b.imgs[q.img]||/^https?:/.test(q.img)?rich(q.img,false,b):esc(q.img))+' ':'')+rich(q.q,q.bare,b)+'</td><td class=good>'+(q.type==='number'?esc(q.ans):rich(q.opts[q.ans],q.bare,b))+'</td><td class=rest>'+q.opts.filter((_,k)=>k!==q.ans).map(o=>rich(o,q.bare,b)).join('　／　')+'</td></tr>').join('')+'</table>'

@@ -69,7 +69,7 @@ function light(){
  if(!S||!me)return
  zyState()
  bar.hidden=S.stage==='lobby'
- bar.innerHTML=face()+'<b>'+esc(me.name)+'</b><span class=hearts>'+'♥'.repeat(Math.max(0,S.hearts))+'</span><span class=hp><i style="width:'+(S.max?S.hp/S.max*100:0)+'%"></i></span><span>'+esc(S.monster)+'</span>'+(S.boost?'<span id=boost>攻擊 ×2</span>':'')+'<span id=clock></span>'
+ bar.innerHTML=face()+'<b>'+esc(me.name)+'</b>'+(S.hearts==null?'':'<span class=hearts>♥ '+S.hearts+'</span>')+'<span class=hp><i style="width:'+(S.max?S.hp/S.max*100:0)+'%"></i></span><span>'+esc(S.monster)+'</span>'+(S.boost?'<span id=boost>攻擊 ×2</span>':'')+'<span id=clock></span>'
  veil.hidden=!S.pause
  const w=document.getElementById('others');if(w)w.textContent=S.wait?'還有 '+S.wait+' 位隊友在想':'全隊都好了，準備出招！'
 }

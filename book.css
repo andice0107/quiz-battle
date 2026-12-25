@@ -93,13 +93,17 @@
 .code{display:block;font:900 2.2em/1.2 Arial;letter-spacing:.14em;color:#ffdf69;margin-bottom:8px}
 .coJoin .now{background:#12305f;border-radius:14px;padding:6px 12px}.coJoin .now.bad{background:#8a2940}
 .crew{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
-.mate{background:#1d3f7a;border:3px solid #ffcd62;border-radius:18px;padding:8px 4px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:23vh;min-height:150px}
+.mate{background:#1d3f7a;border:3px solid #ffcd62;border-radius:18px;padding:8px 4px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:20vh;min-height:140px}
 .mate img{flex:1;min-height:0;max-width:100%;object-fit:contain}.mate.away{opacity:.45}.mate.empty{border:3px dashed #5d86c4;background:none;color:#8fb0e0;justify-content:center;font-size:.8em}
 #coGo{margin:14px 0}#coop #coGo .big{font-size:1.35em;min-height:72px;flex:1}
 .coSet{background:#12305f;border-radius:18px;padding:8px 18px}.coSet{display:grid;grid-template-columns:1fr 1fr;column-gap:36px}.coLine:not(.half){grid-column:1/-1}.coLine{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:5px 0;flex-wrap:wrap}
 @media(orientation:portrait){.coMain{grid-template-columns:1fr}.crew{grid-template-columns:repeat(3,1fr)}.coJoin svg{width:min(60vw,40vh);margin:auto}}
 .coAsk{position:fixed;inset:0;z-index:35;background:#04143ccc;display:flex;align-items:center;justify-content:center;font-size:26px}.coAsk>div{background:#102854;border:4px solid #ffd377;border-radius:26px;padding:20px 34px;max-width:760px;text-align:center}.coAsk .acts{justify-content:center}.coAsk h2{margin:0}
-.hearts{letter-spacing:3px}.hearts i{font-style:normal;color:#5b6684}.hearts .on{color:#ff6b86}.boost{color:#ffdf69}.shield{color:#a8e8ff}
+.hearts{letter-spacing:2px;font-size:25px;line-height:26px;white-space:nowrap}.count{color:#ff8fa6}.hearts i{font-style:normal;color:#5b6684}.hearts .on{color:#ff6b86}.boost{color:#ffdf69}.shield{color:#a8e8ff}
 .coHud{padding-right:300px}.coHud .fighter:first-child{width:400px}
 .coShow button{cursor:default;pointer-events:none}.coShow .yes{background:linear-gradient(#27cc91,#008069);box-shadow:0 5px #07554f;border-color:#fff}.coShow .no{opacity:.4}
 .coNum{flex:1;display:flex;align-items:center;justify-content:center;font:900 150px Arial;color:#ffdf69;background:#091937;border:4px solid #6d98ce;border-radius:24px}
+
+#coop select{font:inherit;min-height:52px;border-radius:14px;padding:2px 12px;background:#fff;color:#13264f}.rule{grid-column:1/-1;margin:2px 0 6px;color:#ffe387;font-size:.9em}
+.fightLine>span{display:flex;gap:10px}
+.box:has(.fightLine){padding-top:10px;padding-bottom:12px}.box:has(.fightLine) h2{margin:0 0 4px}.box:has(.fightLine) .line{margin-top:7px;margin-bottom:7px}
