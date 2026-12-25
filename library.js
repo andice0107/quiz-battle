@@ -2,6 +2,7 @@
 const Library=(()=>{
 const SAMPLES=[['guoyu','國語'],['math','數學'],['life','生活常識'],['social','社會技巧'],['talk','溝通訓練']]
 const V=document.currentScript.src.split('?v=')[1]||''
+const ZY_VER=2
 let mine=[],draft=null,note=''
 const db=()=>new Promise((ok,no)=>{const r=indexedDB.open('braveQuiz',1);r.onupgradeneeded=()=>r.result.createObjectStore('books',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})
 const run=async(kind,fn)=>{const d=await db();return new Promise((ok,no)=>{const t=d.transaction('books',kind),r=fn(t.objectStore('books'));t.oncomplete=()=>{d.close();ok(r.result)};t.onerror=t.onabort=()=>{d.close();no(t.error)}})}
@@ -11,7 +12,9 @@ const sample=k=>fetch('books/'+k+'.json?v='+V).then(r=>{if(!r.ok)throw new Error
 async function find(id){
  if(!id)return null
  if(id.startsWith('sample-'))return sample(id.slice(7))
- return await run('readonly',s=>s.get(id))||null
+ const b=await run('readonly',s=>s.get(id))
+ if(b&&b.zyVer!==ZY_VER){try{await addZhuyin(b);delete b.check;await run('readwrite',s=>s.put(b))}catch{}} // 讀音規則更新過，舊題本重標一次
+ return b||null
 }
 async function use(id){
  try{book=await find(id)}catch(e){return fail(e)}
@@ -89,6 +92,7 @@ async function addZhuyin(b){
   if(!bare)r.check.forEach(x=>b.check.push({t,...x}))
  }
  for(const [t,i,z] of b.fixes||[])if(b.zy[t]?.[i])b.zy[t][i][1]=z
+ b.zyVer=ZY_VER
  return b
 }
 const readFile=(f,how)=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(new Error('讀不到檔案：'+f.name));r[how](f)})
@@ -231,5 +235,7 @@ const ready=(async()=>{
  }catch(e){book=null;if(m)addEventListener('load',()=>fail(new Error('這個題本網址打不開：'+e.message)))}
  if(!book)prefs.current=''
 })()
-return{open,close,use,take,keep,fixZy,share,download,remove,copyPrompt,ready,drop(){draft=null;show()},parse,addZhuyin}
+const list=()=>[['','九九乘法'],...mine.map(b=>[b.id,b.title]),...SAMPLES.map(([k,s])=>['sample-'+k,s+'示範'])]
+refresh().catch(()=>{})
+return{open,close,use,list,take,keep,fixZy,share,download,remove,copyPrompt,ready,drop(){draft=null;show()},parse,addZhuyin}
 })()

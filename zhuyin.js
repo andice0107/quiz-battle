@@ -39,6 +39,27 @@ function context(cs){
  }
  return res
 }
+// 「一」「不」和「個」依前後的字決定讀音（一起 ㄧˋ、一樣 ㄧˊ、第一 ㄧ、不要 ㄅㄨˊ、不能 ㄅㄨˋ）
+const NUMS='〇零一二三四五六七八九十第',YI_BEFORE='期週周拜之',YI_KEEP=['統一','唯一','萬一','專一','單一','純一']
+const toneOf=z=>!z?0:z[0]==='˙'?5:{'ˊ':2,'ˇ':3,'ˋ':4}[z.slice(-1)]||1
+const full=ch=>[fix.pref[ch],...all(dict[ch]||[])].find(z=>z&&z[0]!=='˙')||''
+function sandhi(cs,zy,fixed){
+ cs.forEach((ch,i)=>{
+  if(fixed[i]||!zy[i])return
+  const pv=cs[i-1]||'',nx=cs[i+1]||''
+  // 方位的「上」「裡」不標輕聲（地上 ㄕㄤˋ、心裡 ㄌㄧˇ）
+  if(ch==='上'&&zy[i]==='˙ㄕㄤ')zy[i]='ㄕㄤˋ'
+  if(ch==='裡'&&zy[i]==='˙ㄌㄧ')zy[i]='ㄌㄧˇ'
+  if(ch==='個'&&pv&&'一二三四五六七八九十兩幾這那哪每半'.includes(pv)){zy[i]='˙ㄍㄜ';return}
+  if(ch!=='一'&&ch!=='不'||zy[i][0]==='˙')return
+  if(!isHan(nx)||!zy[i+1]){zy[i]=ch==='一'?'ㄧ':'ㄅㄨˋ';return}
+  const t=toneOf(zy[i+1][0]==='˙'?full(nx):zy[i+1])
+  if(ch==='不'){zy[i]=t===4?'ㄅㄨˊ':'ㄅㄨˋ';return}
+  const rest=cs.slice(i+1,i+3).join('')
+  const keep=NUMS.includes(nx)||pv&&(NUMS+YI_BEFORE).includes(pv)||/^[月號日樓]/.test(rest)||rest==='年級'||YI_KEEP.includes(pv+ch)
+  zy[i]=keep?'ㄧ':t===4?'ㄧˊ':'ㄧˋ'
+ })
+}
 // 回傳 {tokens:[[字,注音],...], check:[{ch,used,others,near}]}
 function annotate(text){
  const{cs,fixed}=overrides(text),n=cs.length,zy=Array(n).fill(''),done=Array(n).fill(false),ctx=context(cs),check=[]
@@ -66,6 +87,7 @@ function annotate(text){
   if(!one.length||one.length>1&&ASK.includes(ch))check.push({i,ch,others:one})
  }
  for(let k=2;k<n;k++)if(cs[k]==='地'&&cs[k-1]===cs[k-2]&&isHan(cs[k-1])&&!done[k])zy[k]='˙ㄉㄜ'
+ sandhi(cs,zy,fixed)
  return{tokens:cs.map((ch,k)=>[ch,zy[k]]),check:check.map(x=>({i:x.i,ch:x.ch,used:zy[x.i],others:x.others.filter(o=>o!==zy[x.i]),near:cs.slice(Math.max(0,x.i-4),x.i+5).join('')}))}
 }
 return{load,annotate,plain,script}

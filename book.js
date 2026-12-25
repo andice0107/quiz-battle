@@ -5,15 +5,16 @@ try{Object.assign(prefs,JSON.parse(localStorage.braveQuiz||'{}'))}catch{}
 function savePrefs(){try{localStorage.braveQuiz=JSON.stringify(prefs)}catch{}}
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>'&#'+ch.charCodeAt(0)+';')
 const bookOpt=k=>prefs.books[book.id]?.[k]??book[k]
-let zyOn=true
-try{zyOn=localStorage.getItem('zhuyin-on')!=='0'}catch{}
+let zyOn=false // 注音預設關閉，記住老師在這個遊戲的選擇
+try{zyOn=localStorage.getItem('braveQuiz-zy')==='1'}catch{}
 document.documentElement.classList.toggle('zy-off',!zyOn)
 const zyLabel=()=>'注音：'+(zyOn?'開':'關')
 function flipZy(){
  zyOn=!zyOn
- try{localStorage.setItem('zhuyin-on',zyOn?'1':'0')}catch{}
+ try{localStorage.setItem('braveQuiz-zy',zyOn?'1':'0')}catch{}
  document.documentElement.classList.toggle('zy-off',!zyOn)
  document.querySelectorAll('.zyBtn').forEach(b=>b.textContent=zyLabel())
+ fitText()
 }
 const zyBtn=()=>'<button class="dark zyBtn" onclick="flipZy()">'+zyLabel()+'</button>'
 
@@ -170,12 +171,15 @@ hint=(i=0)=>{
  ui.insertAdjacentHTML('beforeend','<div class="box tell"><h2>提示</h2><div class="why kai" data-fit="40,24"><div>'+rich(q.hint,q.bare)+'</div></div>'+row((q.mute?'':Speak.button('why','唸提示',spokenPlain(q.hint)))+btn('回去作答','resume()','green'))+'</div>')
  fitText(ui)
 }
-pauseGame=()=>{Speak.stop();game.pauseGame()}
+pauseGame=()=>{
+ Speak.stop();game.pauseGame()
+ if(state==='pause')ui.querySelector('.box .row').insertAdjacentHTML('beforeend',btn('老師手機','Remote.open()','gold'))
+}
 leaveFight=()=>{Speak.stop();game.leaveFight()}
 pick=(m,p)=>{game.pick(m,p);if(book&&cfg.time)ui.querySelector('footer span').textContent='每題 '+prefs.sec+' 秒'}
 home=()=>{
  Speak.stop();game.home()
- ui.querySelector('.top').innerHTML+=btn('換題本','Library.open()','gold')
+ ui.querySelector('.top').innerHTML+=btn('換題本','Library.open()','gold')+btn('老師手機','Remote.open()','green')
  ui.querySelector('.menu h2').innerHTML='✦　題本：'+esc(book?book.title:'九九乘法')+'　✦'
  if(book&&!book.pk)ui.querySelector('.menu .green').remove()
 }

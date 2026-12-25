@@ -8,6 +8,7 @@
 - `book.js`：題本模式（選擇、是非、數字題）。沒有選題本時，遊戲就是原本的九九乘法
 - `library.js`：換題本頁（匯入 Excel、核對注音、分享）
 - `speak.js`：題目唸讀；`zhuyin.js`：替匯入的題目標台灣課本讀音
+- `teacher.html`：老師手機頁（看答案、遙控）；`remote.js` 是大螢幕這一端，`link.js` 是兩邊的連線（免費公開 MQTT 中繼）
 - `books/`：Excel 範本與示範題本；`docs/prompt.md`：給 AI 的出題提示詞
 
 更新程式後，要把 `index.html` 裡的 `?v=` 版本號加一，學生的裝置才會拿到新版。
