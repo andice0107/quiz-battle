@@ -30,7 +30,7 @@ h2{font-size:1em;margin:4px 0 -2px;color:#ffe080}
 <main id=now><div class=wait>連線中，請等一下…</div></main>
 <section id=pad style="display:contents"></section>
 <details id=all hidden><summary>全部題目和答案</summary><ol id=list></ol></details>
-<script src="link.js?v=3"></script>
+<script src="link.js?v=4"></script>
 <script>
 const $=k=>document.getElementById(k),esc=s=>String(s??'').replace(/[&<>"']/g,ch=>'&#'+ch.charCodeAt(0)+';')
 const b=(s,act,v,cl='')=>'<button class="'+cl+'" data-do="'+act+'" data-v="'+esc(JSON.stringify(v??null))+'">'+esc(s)+'</button>'

@@ -9,7 +9,7 @@ const DEFAULT={level:'normal',sec:0,hints:3,tips:true,strike:true,auto:false,car
 let C=null,net=null,ver=Math.floor(Date.now()/100),up=null,box=null,anim=null,heard=0
 const set=()=>C.set,rounds=()=>LEVEL[set().level][1]
 const team=()=>C.players,here=p=>Date.now()-p.seen<AWAY,active=()=>team().filter(p=>p.in&&here(p))
-const heroArt=k=>HERO[k].art?HERO[k].art.map(i=>art[i]):HERO[k].img??=[0,1,2].map(i=>{const im=new Image();im.src='assets/'+HERO[k].file+'-'+i+'.webp';return im})
+const heroArt=k=>HERO[k].art?HERO[k].art.map(i=>art[i]):HERO[k].img??=[0,1,2].map(i=>{const im=new Image();im.src='assets/'+HERO[k].file+'-'+i+'.webp?v=4';return im})
 const save=()=>{try{C?localStorage.setItem(STORE,JSON.stringify(C)):localStorage.removeItem(STORE)}catch{}}
 
 /* ---- 出題 ---- */
@@ -357,10 +357,19 @@ function paintScene(now){
   label(HERO[p.role].name,x,y+20,20)
   if(C.stage==='ask')label(!p.on?'斷線':p.done?'✓':p.again?'再試':'…',x,y-size-6,p.done?38:26,p.done?'#8dffb5':'#fff')
  })
- if(A)A.list.forEach((role,k)=>{const e=now-(A.t+k*GAP);if(e>=0&&e<FLY+400){const b=HERO[role].base;hitLabel(b,mx-700,mx,clamp(e/FLY),e-FLY,b===0,e)}})
+ if(A)A.list.forEach((role,k)=>{const e=now-(A.t+k*GAP);if(e>=0&&e<FLY+400){const b=HERO[role].base;hitLabel(b,mx-700,mx,clamp(e/FLY),e-FLY,b===0,e,role)}})
 }
 // 沿用原本的招式特效；護盾還在時不顯示扣血
-function hitLabel(b,x,y,p,r,close,e){magic(b,x,y,1,p,r,false,close,e)}
+function hitLabel(b,x,y,p,r,close,e,role){
+ if(r>=0||role<3||close)return magic(b,x,y,1,p,r,false,close,e)
+ // 補師丟愛心、忍者丟手裡劍
+ const q=clamp((p-.1)/.9),X=x+92+q*568,Y=262-sin(q*pi)*44,healer=role===3
+ ray(X,Y,pi,150*q+20,healer?17:9,healer?'#ff9ccbaa':'#cfe3ffaa')
+ group(X,Y,healer?0:e*.035,()=>{
+  if(healer){c.scale(1.25,1.25);path('M0 26C-46 -4 -26 -36 0 -14C26 -36 46 -4 0 26Z','#ff5f9f',5,'#fff')}
+  else path('M0 -40L9 -9L40 0L9 9L0 40L-9 9L-40 0L-9 -9Z','#dfe9f7',4,'#2a3658')
+ })
+}
 const stepSolo=step
 step=now=>{if(state!=='coop')return stepSolo(now);requestAnimationFrame(step);paintScene(now)}
 

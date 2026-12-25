@@ -1,6 +1,6 @@
 /* 學生平板：輸入 4 碼學號加入、作答。對錯和血量都由大螢幕判定，這裡只顯示。 */
 const main=document.getElementById('main'),bar=document.getElementById('bar'),veil=document.getElementById('veil')
-const FACE=['assets/img12.webp','assets/img15.webp','assets/img18.webp','assets/hero4-0.webp','assets/hero5-0.webp','assets/hero6-0.webp']
+const FACE=['assets/img12.webp','assets/img15.webp','assets/img18.webp','assets/hero4-0.webp?v=4','assets/hero5-0.webp?v=4','assets/hero6-0.webp?v=4']
 let pid='',sid='',code='',net=null,S=null,Q=null,me=null,up=false,pick=null,sent=0,askedAt=0,moved=0,typed='',leftAt=0,zy=null,note=''
 try{pid=localStorage.getItem('braveQuiz-pid')||'';sid=sessionStorage.getItem('braveQuiz-sid')||''}catch{}
 if(!/^[a-z0-9]{20}$/.test(pid)){pid=Link.secret(20);try{localStorage.setItem('braveQuiz-pid',pid)}catch{}}
